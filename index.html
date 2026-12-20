@@ -74,20 +74,15 @@ footer b{color:var(--acc);font-weight:500}
 @media (prefers-reduced-motion:reduce){.crest,.rule,.tag,#enter{animation-duration:.01s;animation-delay:0s}.crest{animation-iteration-count:1}#splash{transition-duration:.01s}}
 @media (max-width:560px){#gut{width:2.8rem}.btn{padding:.35rem .55rem}}
 #drop{position:fixed;z-index:70;pointer-events:none}
-#panes{flex:1;min-height:0;display:grid;gap:1px;background:var(--line);grid-auto-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
-@media (min-width:900px){#panes[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}#panes[data-n="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}#panes[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.pane{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
-.pane.act{box-shadow:inset 0 2px 0 var(--acc)}
-.ph{display:flex;align-items:center;gap:.35rem;padding:.35rem .5rem;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
-.pname{flex:1 1 90px;min-width:0;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--text);font:500 .9rem "JetBrains Mono",monospace;padding:.25rem .15rem;direction:ltr;text-align:start}
-.pname:focus{border-color:var(--acc);outline:0}
-.btn.s{padding:.2rem .55rem;font-size:.8rem}
-.dot{width:8px;height:8px;border-radius:50%;flex:none}
-.dot.d{background:var(--acc)}
-.pm{flex:1;min-height:0;display:flex;direction:ltr}
-.gut{width:3rem;flex:none;overflow:hidden;background:var(--panel);border-inline-end:1px solid var(--line);color:var(--dim);font:400 var(--fs,15px)/1.65 "JetBrains Mono",monospace;text-align:right;padding:.7rem .5rem .7rem 0;white-space:pre;user-select:none}
-.ta{flex:1;min-width:0;resize:none;border:0;outline:0;background:var(--bg);color:var(--text);font:400 var(--fs,15px)/1.65 "JetBrains Mono",monospace;padding:.7rem .9rem;white-space:pre;overflow:auto;tab-size:2;caret-color:var(--acc)}
-.ta::selection{background:var(--sel)}
+#tabs{display:flex;flex:none;overflow-x:auto;min-height:2.4rem;background:var(--bg);border-bottom:1px solid var(--line);scrollbar-width:thin}
+.tab{display:flex;align-items:center;gap:.4rem;padding:0 .35rem 0 .8rem;max-width:210px;flex:none;border-inline-end:1px solid var(--line);background:var(--panel);color:var(--dim);cursor:pointer;font:500 .85rem "JetBrains Mono",monospace;direction:ltr}
+.tab.act{background:var(--bg);color:var(--text);box-shadow:inset 0 2px 0 var(--acc)}
+.tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.td{width:7px;height:7px;border-radius:50%;flex:none}
+.tab.d .td{background:var(--acc)}
+.tx{background:transparent;border:0;color:inherit;border-radius:4px;padding:.2rem .45rem;opacity:.7}
+.tx:hover{background:var(--sel);opacity:1}
+#bar{display:flex;align-items:center;gap:.5rem;padding:.4rem .8rem;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 #note{opacity:.8}
 </style>
 </head>
@@ -104,11 +99,17 @@ footer b{color:var(--acc);font-weight:500}
 <div id="app">
   <header>
     <span class="brand">المطور ادهم</span>
-    <button class="btn pri" id="bAdd"></button>
-    <button class="btn" id="bOpen"></button>
+    <button class="btn pri" id="bOpen"></button>
+    <button class="btn" id="bAdd"></button>
     <button class="btn" id="bSet"></button>
   </header>
-  <div id="panes" data-n="1"></div>
+  <div id="tabs" role="tablist"></div>
+  <div id="bar">
+    <input id="fname" spellcheck="false" aria-label="filename">
+    <button class="btn pri" id="bSave"></button>
+    <button class="btn" id="bCopy"></button>
+  </div>
+  <main id="main"><div id="gut">1</div><textarea id="ed" spellcheck="false" autocapitalize="off" autocomplete="off" dir="auto"></textarea></main>
   <footer><span id="sPos"></span><span id="sCnt"></span><span id="sLang"></span><span id="sFile"></span><span id="note"></span></footer>
 </div>
 <div id="drop"></div>
@@ -128,12 +129,12 @@ footer b{color:var(--acc);font-weight:500}
 <script>
 const $=id=>document.getElementById(id);
 const L={
-ar:{addp:"+ لوحة",copy2:"حفظ كنسخة",max:"الحد الأقصى 4 لوحات",discard:"توجد تعديلات غير محفوظة، إغلاق؟",perm:"يلزم إذن الكتابة على هذا الملف",copied2:"تم حفظ نسخة",nofs:"هذا المتصفح ينزّل نسخة بنفس الاسم بدل الكتابة على الملف الأصلي (جرّب Chrome على الكمبيوتر)",tag:"محرر نصوص وأكواد",enter:"ادخل",nw:"جديد",open:"فتح",save:"حفظ",copy:"نسخ الكل",set:"الإعدادات",
+ar:{addp:"+ جديد",copy2:"حفظ كنسخة",max:"الحد الأقصى 4 لوحات",discard:"توجد تعديلات غير محفوظة، إغلاق؟",perm:"يلزم إذن الكتابة على هذا الملف",copied2:"تم حفظ نسخة",nofs:"هذا المتصفح ينزّل نسخة بنفس الاسم بدل الكتابة على الملف الأصلي (جرّب Chrome على الكمبيوتر)",tag:"محرر نصوص وأكواد",enter:"ادخل",nw:"جديد",open:"فتح",save:"حفظ",copy:"نسخ الكل",set:"الإعدادات",
  settings:"الإعدادات",theme:"الثيم",lang:"اللغة",size:"حجم الخط",close:"تم",line:"سطر",col:"عمود",chars:"حرف",lines:"سطر",
  drop:"أفلت الملف هنا",saved:"تم الحفظ",savedTxt:"تم الحفظ بامتداد txt لأن المتصفح لا يسمح بهذا الامتداد، غيّره بعد التنزيل",copied:"تم النسخ",opened:"تم فتح",
  big:"الملف كبير جدا",fail:"تعذر الحفظ هنا، استخدم نسخ الكل",confirmNew:"مسح المحتوى الحالي؟",untitled:"ملف-جديد.txt",
  th:{gold:"ذهبي",sapphire:"ياقوتي",emerald:"زمردي",ivory:"عاجي"}},
-en:{addp:"+ Pane",copy2:"Save a copy",max:"Maximum 4 panes",discard:"Unsaved changes. Close anyway?",perm:"Write permission is needed for this file",copied2:"Copy saved",nofs:"This browser downloads a copy with the same name instead of overwriting the original (use desktop Chrome)",tag:"Text and code editor",enter:"Enter",nw:"New",open:"Open",save:"Save",copy:"Copy all",set:"Settings",
+en:{addp:"+ New",copy2:"Save a copy",max:"Maximum 4 panes",discard:"Unsaved changes. Close anyway?",perm:"Write permission is needed for this file",copied2:"Copy saved",nofs:"This browser downloads a copy with the same name instead of overwriting the original (use desktop Chrome)",tag:"Text and code editor",enter:"Enter",nw:"New",open:"Open",save:"Save",copy:"Copy all",set:"Settings",
  settings:"Settings",theme:"Theme",lang:"Language",size:"Font size",close:"Done",line:"Ln",col:"Col",chars:"chars",lines:"lines",
  drop:"Drop the file here",saved:"Saved",savedTxt:"Saved as txt because the browser blocks this extension. Rename it after download",copied:"Copied",opened:"Opened",
  big:"File is too large",fail:"Could not save here, use Copy all",confirmNew:"Clear the current content?",untitled:"untitled.txt",
@@ -168,7 +169,7 @@ function applyUI(){
 const save2=()=>store("adham-s",JSON.stringify(S));
 
 /* workspace */
-const MAX=4,PN=[];let ACT=null,PT=null;
+const D=[];let ACT=null;
 const NOFS=!window.showOpenFilePicker;
 const ext=n=>{const m=/\.([A-Za-z0-9]+)$/.exec(n||"");return m?m[1].toLowerCase():""};
 let tt;function toast(m){const e=$("toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2800)}
@@ -177,78 +178,86 @@ const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open("adham",1);r.onupgr
 async function hput(k,v){try{(await idb()).transaction("h","readwrite").objectStore("h").put(v,k)}catch(e){}}
 async function hdel(k){try{(await idb()).transaction("h","readwrite").objectStore("h").delete(k)}catch(e){}}
 async function hget(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction("h").objectStore("h").get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}catch(e){}}
+const dirty=d=>d.text!==d.saved;
+let pt;function persist(){clearTimeout(pt);pt=setTimeout(()=>store("adham-ws",JSON.stringify({a:ACT&&ACT.id,docs:D.map(d=>({id:d.id,name:d.name,text:d.text,d:dirty(d)?1:0}))})),400)}
 
-let pt;function persist(){clearTimeout(pt);pt=setTimeout(()=>store("adham-ws",JSON.stringify(PN.map(p=>({id:p.id,name:p.nm.value,text:p.ta.value,d:p.ta.value!==p.saved?1:0})))),400)}
-function plabels(p){p.el.querySelector(".sv").textContent=t("save");p.el.querySelector(".cp").textContent=t("copy2");p.el.querySelector(".op").textContent=t("open")}
-function labels(){$("bAdd").textContent=t("addp");$("bOpen").textContent=t("open");$("bSet").textContent=t("set");$("note").textContent=NOFS?t("nofs"):"";PN.forEach(plabels)}
+function labels(){
+  $("bAdd").textContent=t("addp");$("bOpen").textContent=t("open");$("bSet").textContent=t("set");
+  $("bSave").textContent=t("save");$("bCopy").textContent=t("copy2");$("note").textContent=NOFS?t("nofs"):"";
+}
 function status(){
   const p=ACT;if(!p)return;
-  const v=p.ta.value,n=v.split("\n").length,b=v.slice(0,p.ta.selectionStart).split("\n");
+  const v=ed.value,n=v.split("\n").length,b=v.slice(0,ed.selectionStart).split("\n");
   $("sPos").innerHTML=t("line")+" <b>"+b.length+"</b> "+t("col")+" <b>"+(b[b.length-1].length+1)+"</b>";
   $("sCnt").innerHTML="<b>"+v.length.toLocaleString(S.lang)+"</b> "+t("chars")+" · <b>"+n.toLocaleString(S.lang)+"</b> "+t("lines");
-  $("sLang").textContent=LANGS[ext(p.nm.value)]||"Plain text";
+  $("sLang").textContent=LANGS[ext(p.name)]||"Plain text";
   $("sFile").textContent=p.handle?"● "+p.handle.name:"";
 }
 function stats(){status()}
-function upd(p){
-  const n=p.ta.value.split("\n").length;
-  p.gt.textContent=Array.from({length:n},(_,i)=>i+1).join("\n");p.gt.scrollTop=p.ta.scrollTop;
-  p.dot.classList.toggle("d",p.ta.value!==p.saved);
-  if(p===ACT)status();
+function upd(){
+  const n=ed.value.split("\n").length;
+  gut.textContent=Array.from({length:n},(_,i)=>i+1).join("\n");gut.scrollTop=ed.scrollTop;
+  if(ACT&&ACT.tab)ACT.tab.classList.toggle("d",dirty(ACT));
+  status();
 }
-function setAct(p){ACT=p;PN.forEach(q=>q.el.classList.toggle("act",q===p));status()}
-function layout(){$("panes").dataset.n=PN.length}
+function renderTabs(){
+  const box=$("tabs");box.innerHTML="";
+  D.forEach(d=>{
+    const e=document.createElement("div");
+    e.className="tab"+(d===ACT?" act":"")+(dirty(d)?" d":"");e.setAttribute("role","tab");e.tabIndex=0;e.title=d.name;
+    e.innerHTML='<span class="tn"></span><i class="td"></i><button class="tx" aria-label="close" tabindex="-1">✕</button>';
+    d.tn=e.querySelector(".tn");d.tn.textContent=d.name;d.tab=e;
+    e.onclick=ev=>{if(ev.target.closest(".tx"))closeD(d);else show(d)};
+    e.onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();show(d)}};
+    box.append(e);
+  });
+  if(ACT&&ACT.tab&&ACT.tab.scrollIntoView)ACT.tab.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+const newDoc=o=>({id:o.id||uid(),name:o.name||t("untitled"),text:o.text||"",saved:o.d?undefined:(o.text||""),handle:null,sc:0,sel:0});
+function show(d){
+  if(ACT){ACT.sc=ed.scrollTop;ACT.sel=ed.selectionStart}
+  ACT=d;ed.value=d.text;$("fname").value=d.name;renderTabs();upd();
+  ed.scrollTop=d.sc||0;gut.scrollTop=ed.scrollTop;
+  try{ed.setSelectionRange(d.sel||0,d.sel||0)}catch(e){}
+  ed.focus();persist();
+}
+function addDoc(){const d=newDoc({});D.push(d);show(d);return d}
+function closeD(d){
+  if(dirty(d)&&!confirm(t("discard")))return;
+  hdel(d.id);
+  if(D.length===1){d.text="";d.name=t("untitled");d.handle=null;d.saved="";d.sc=0;d.sel=0;show(d);return}
+  const i=D.indexOf(d);D.splice(i,1);
+  if(d===ACT){ACT=null;show(D[Math.min(i,D.length-1)])}else{renderTabs();persist()}
+}
+function rename(d,n){d.name=n;if(d.tn)d.tn.textContent=n;if(d.tab)d.tab.title=n;if(d===ACT)$("fname").value=n}
 
-function newPane(o){
-  const p={id:o.id||uid(),handle:null,saved:o.d?undefined:(o.text||"")};
-  const el=document.createElement("section");el.className="pane";
-  el.innerHTML='<div class="ph"><input class="pname" spellcheck="false"><i class="dot"></i><button class="btn s pri sv"></button><button class="btn s cp"></button><button class="btn s op"></button><button class="btn s x" aria-label="close">✕</button></div><div class="pm"><div class="gut">1</div><textarea class="ta" spellcheck="false" autocapitalize="off" autocomplete="off" dir="auto"></textarea></div>';
-  Object.assign(p,{el,nm:el.querySelector(".pname"),ta:el.querySelector(".ta"),gt:el.querySelector(".gut"),dot:el.querySelector(".dot")});
-  p.nm.value=o.name||t("untitled");p.ta.value=o.text||"";
-  p.ta.addEventListener("input",()=>{upd(p);persist()});
-  p.ta.addEventListener("scroll",()=>{p.gt.scrollTop=p.ta.scrollTop});
-  ["keyup","click","select"].forEach(e=>p.ta.addEventListener(e,()=>{if(p===ACT)status()}));
-  p.ta.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();p.ta.setRangeText("  ",p.ta.selectionStart,p.ta.selectionEnd,"end");p.ta.dispatchEvent(new Event("input"))}});
-  p.nm.addEventListener("input",()=>{if(p===ACT)status();persist()});
-  el.addEventListener("focusin",()=>{if(ACT!==p)setAct(p)});
-  el.querySelector(".sv").onclick=()=>save(p);
-  el.querySelector(".cp").onclick=()=>saveCopy(p);
-  el.querySelector(".op").onclick=()=>pickInto(p);
-  el.querySelector(".x").onclick=()=>closeP(p);
-  $("panes").append(el);PN.push(p);layout();plabels(p);upd(p);return p;
-}
-function addPane(){
-  if(PN.length>=MAX){toast(t("max"));return null}
-  const p=newPane({});setAct(p);p.ta.focus();persist();return p;
-}
-function closeP(p){
-  if(p.ta.value!==p.saved&&!confirm(t("discard")))return;
-  hdel(p.id);
-  if(PN.length===1){p.ta.value="";p.nm.value=t("untitled");p.handle=null;p.saved="";upd(p);persist();return}
-  p.el.remove();PN.splice(PN.indexOf(p),1);layout();setAct(PN[PN.length-1]);persist();
-}
+ed.addEventListener("input",()=>{ACT.text=ed.value;upd();persist()});
+ed.addEventListener("scroll",()=>{gut.scrollTop=ed.scrollTop});
+["keyup","click","select"].forEach(e=>ed.addEventListener(e,status));
+ed.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();ed.setRangeText("  ",ed.selectionStart,ed.selectionEnd,"end");ed.dispatchEvent(new Event("input"))}});
+$("fname").addEventListener("input",()=>{rename(ACT,$("fname").value);status();persist()});
 
-async function openItem(x,into){
+async function openItem(x){
   try{
     const f=x.h?await x.h.getFile():x.f;if(!f)return;
     if(f.size>8e6){toast(t("big"));return}
-    let p=into;
-    if(!p){p=(ACT&&!ACT.ta.value&&!ACT.handle)?ACT:addPane()}
-    if(!p)return;
+    if(x.h){for(const d of D){if(d.handle){let same=false;try{same=await d.handle.isSameEntry(x.h)}catch(e){}if(same){show(d);return}}}}
     const txt=await f.text();
-    p.ta.value=txt;p.saved=txt;p.nm.value=f.name;p.handle=x.h||null;
-    if(x.h)hput(p.id,x.h);else hdel(p.id);
-    p.ta.scrollTop=0;p.ta.setSelectionRange(0,0);setAct(p);upd(p);persist();toast(t("opened")+" "+f.name);
+    let d=(ACT&&!ACT.text&&!ACT.handle)?ACT:null;
+    if(!d){d=newDoc({});D.push(d)}
+    d.text=txt;d.saved=txt;d.name=f.name;d.handle=x.h||null;d.sc=0;d.sel=0;
+    if(x.h)hput(d.id,x.h);else hdel(d.id);
+    show(d);toast(t("opened")+" "+f.name);
   }catch(e){}
 }
-async function pickInto(p){
+async function pickFiles(){
   if(window.showOpenFilePicker){
-    try{const hs=await showOpenFilePicker({multiple:!p});for(const h of hs)await openItem({h},p);return}
+    try{const hs=await showOpenFilePicker({multiple:true});for(const h of hs)await openItem({h});return}
     catch(e){if(e&&e.name==="AbortError")return}
   }
-  PT=p;$("pick").multiple=!p;$("pick").click();
+  $("pick").multiple=true;$("pick").click();
 }
-$("pick").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs)await openItem({f},PT)};
+$("pick").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs)await openItem({f})};
 
 async function writeH(h,text){const w=await h.createWritable();await w.write(text);await w.close()}
 async function perm(h){try{if(await h.queryPermission({mode:"readwrite"})==="granted")return true;return(await h.requestPermission({mode:"readwrite"}))==="granted"}catch(e){return false}}
@@ -256,34 +265,36 @@ function dl(name,text){
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));a.download=name;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
-function done(p,name){p.saved=p.ta.value;upd(p);persist();toast(t("saved")+" "+name)}
-async function save(p){
-  if(!p)return;
-  const name=(p.nm.value||t("untitled")).trim(),text=p.ta.value;
+function done(d,name){d.saved=d.text;upd();persist();toast(t("saved")+" "+name)}
+async function save(d){
+  if(!d)return;
+  const name=(d.name||t("untitled")).trim(),text=d.text;
   try{
-    if(p.handle&&p.handle.name===name){
-      if(!await perm(p.handle)){toast(t("perm"));return}
-      await writeH(p.handle,text);done(p,name);return;
+    if(d.handle&&d.handle.name===name){
+      if(!await perm(d.handle)){toast(t("perm"));return}
+      await writeH(d.handle,text);done(d,name);return;
     }
     if(window.showSaveFilePicker){
       const h=await showSaveFilePicker({suggestedName:name});
-      await writeH(h,text);p.handle=h;p.nm.value=h.name;hput(p.id,h);done(p,h.name);return;
+      await writeH(h,text);d.handle=h;rename(d,h.name);hput(d.id,h);done(d,h.name);return;
     }
-    dl(name,text);done(p,name);
+    dl(name,text);done(d,name);
   }catch(e){if(!e||e.name!=="AbortError")toast(t("fail"))}
 }
-async function saveCopy(p){
-  if(!p)return;
-  const name=(p.nm.value||t("untitled")).trim(),text=p.ta.value;
+async function saveCopy(d){
+  if(!d)return;
+  const name=(d.name||t("untitled")).trim(),text=d.text;
   try{
-    if(window.showSaveFilePicker){const h=await showSaveFilePicker(Object.assign({suggestedName:name},p.handle?{startIn:p.handle}:{}));await writeH(h,text)}
+    if(window.showSaveFilePicker){const h=await showSaveFilePicker(Object.assign({suggestedName:name},d.handle?{startIn:d.handle}:{}));await writeH(h,text)}
     else dl(name,text);
     toast(t("copied2"));
   }catch(e){if(!e||e.name!=="AbortError")toast(t("fail"))}
 }
 
-$("bAdd").onclick=addPane;
-$("bOpen").onclick=()=>pickInto();
+$("bAdd").onclick=addDoc;
+$("bOpen").onclick=pickFiles;
+$("bSave").onclick=()=>save(ACT);
+$("bCopy").onclick=()=>saveCopy(ACT);
 $("bSet").onclick=()=>$("set").classList.add("on");
 $("bClose").onclick=()=>$("set").classList.remove("on");
 $("set").onclick=e=>{if(e.target.id==="set")$("set").classList.remove("on")};
@@ -292,7 +303,7 @@ document.addEventListener("keydown",e=>{
   if(!(e.ctrlKey||e.metaKey))return;
   const k=e.key.toLowerCase();
   if(k==="s"){e.preventDefault();e.shiftKey?saveCopy(ACT):save(ACT)}
-  if(k==="o"){e.preventDefault();pickInto()}
+  if(k==="o"){e.preventDefault();pickFiles()}
 });
 const dr=$("drop");
 addEventListener("dragover",e=>{e.preventDefault();dr.classList.add("on")});
@@ -306,11 +317,12 @@ addEventListener("drop",e=>{
   Promise.all(rs).then(async l=>{for(const x of l)await openItem(x)});
 });
 function initWorkspace(){
-  let s=[];try{s=JSON.parse(localStorage.getItem("adham-ws")||"[]")}catch(e){}
-  if(!s.length){try{const d=localStorage.getItem("adham-doc");if(d)s=[{name:localStorage.getItem("adham-name")||"",text:d,d:1}]}catch(e){}}
-  if(!s.length)s=[{}];
-  s.slice(0,MAX).forEach(o=>{const p=newPane(o);hget(p.id).then(h=>{if(h){p.handle=h;if(p===ACT)status()}})});
-  setAct(PN[0]);
+  let s=null;try{s=JSON.parse(localStorage.getItem("adham-ws")||"null")}catch(e){}
+  let docs=Array.isArray(s)?s:((s&&s.docs)||[]);
+  if(!docs.length){try{const x=localStorage.getItem("adham-doc");if(x)docs=[{name:localStorage.getItem("adham-name")||"",text:x,d:1}]}catch(e){}}
+  if(!docs.length)docs=[{}];
+  docs.forEach(o=>{const d=newDoc(o);D.push(d);hget(d.id).then(h=>{if(h){d.handle=h;if(d===ACT)status()}})});
+  const a=s&&s.a;show(D.find(d=>d.id===a)||D[0]);
 }
 
 /* sound */
@@ -389,7 +401,7 @@ applyUI();
 initWorkspace();
 const reduced=matchMedia("(prefers-reduced-motion:reduce)").matches;
 let seen=false;try{seen=!!localStorage.getItem("adham-seen")}catch(e){}
-function enterApp(){$("app").classList.add("on");if(ACT)ACT.ta.focus()}
+function enterApp(){$("app").classList.add("on");ed.focus()}
 if(seen){
   $("splash").remove();$("app").style.transition="none";enterApp();
 }else{
